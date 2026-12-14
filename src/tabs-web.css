@@ -47,3 +47,5 @@
 @media(prefers-reduced-motion:reduce){#ruoyu-chat-tabs-gone .rt-gone-card{animation:none}#ruoyu-chat-tabs-gone button{transition:none}}
 /* CodexHost's floating summary island (changes, subagents) sits at the top of the conversation column: move it below the tab bar. */
 [data-cx-region="conversation"]:has(>.rt-web-slot>#ruoyu-chat-tabs:not([hidden])) [data-floating-summary-island]{margin-top:38px!important}
+/* A group chat's summary island sits on the second row of the room's header, which the tab bar now follows: move it below the bar. */
+:has(>.rt-web-slot>#ruoyu-chat-tabs:not([hidden]))>[data-floating-summary-island="group"]{margin-top:70px!important}

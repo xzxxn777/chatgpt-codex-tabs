@@ -27,7 +27,7 @@ Codex keeps every thread in the sidebar. With four or five going at once, I kept
 It runs in three places: the Codex desktop app, CodexHost's Web UI in a browser, and the CodexHost desktop app. Nothing in `/Applications` is modified.
 
 > [!NOTE]
-> **New in 1.3:** in CodexHost, **Thread options…** in the tab menu opens CodexHost's own thread menu beside it, so you can pin, rename, move to a section, fork or archive a thread from its tab. 1.2 added popping a tab out into its own window: drag it off the bar, and **Move back to main window** turns it back into a tab. Since 1.1 the bar also runs in CodexHost's Web UI and desktop app, and every [release](https://github.com/yuanruoyu515/chatgpt-codex-tabs/releases/latest) carries a ready-made plugin zip and standalone package.
+> **New in 1.7:** CodexHost's group chats get tabs too, in its Web UI, its desktop app and the Codex desktop app. A group's tab works like a thread's: it shows the same status as the group's sidebar row, and **Group chat options…** in the tab menu opens the group's own menu to pin, rename or delete it. Since 1.3, **Thread options…** opens CodexHost's thread menu from a tab. 1.2 added popping a tab out into its own window: drag it off the bar, and **Move back to main window** turns it back into a tab. Since 1.1 the bar also runs in CodexHost's Web UI and desktop app, and every [release](https://github.com/yuanruoyu515/chatgpt-codex-tabs/releases/latest) carries a ready-made plugin zip and standalone package.
 
 <p align="center">
   <img alt="CodexHost's app with the tab bar under the conversation header; a thread popped out into its own window sits beside it, showing only that conversation" src="assets/web-windows-cutout.png" width="860">

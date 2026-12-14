@@ -27,7 +27,7 @@ Codex 把所有对话都放在侧栏里。同时开着四五个对话的时候�
 三个地方都能用：Codex 桌面版、浏览器里的 CodexHost 网页版，以及 CodexHost 桌面版。`/Applications` 里的东西一样都不改。
 
 > [!NOTE]
-> **1.3 新功能：**在 CodexHost 里，标签右键菜单的「对话选项…」会在旁边打开 CodexHost 自己的会话菜单，置顶、重命名、移动到分区、分叉、归档都能直接从标签上做。1.2 加了拆窗口：把标签拖出标签栏就成了独立窗口，点「放回主窗口」又变回标签。从 1.1 起，标签栏也能在 CodexHost 网页版和桌面版里用，每个 [Release](https://github.com/yuanruoyu515/chatgpt-codex-tabs/releases/latest) 都附带插件 zip 和独立安装包。
+> **1.7 新功能：**CodexHost 的群聊也有标签了，网页版、CodexHost 桌面版和 Codex 桌面版里都行。群聊标签和对话标签用法一样，状态跟侧栏里的群聊行一致；右键菜单的「群聊选项…」会打开这个群聊自己的菜单，可以置顶、重命名或删除。1.3 起，「对话选项…」能从标签上打开 CodexHost 的会话菜单。1.2 加了拆窗口：把标签拖出标签栏就成了独立窗口，点「放回主窗口」又变回标签。从 1.1 起，标签栏也能在 CodexHost 网页版和桌面版里用，每个 [Release](https://github.com/yuanruoyu515/chatgpt-codex-tabs/releases/latest) 都附带插件 zip 和独立安装包。
 
 <p align="center">
   <img alt="CodexHost 里的标签栏在对话标题下面；旁边是拆出来的独立窗口，只显示这一个对话" src="assets/web-windows-cutout.png" width="860">
