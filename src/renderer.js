@@ -127,11 +127,14 @@
   function isLocal(r) { return ['', 'local'].includes(r.getAttribute(attr + 'host-id') || ''); }
   // Threads created in this session keep "local:client-new-thread:<uuid>" on data-app-action-sidebar-thread-id,
   // while data-sidebar-archive-thread-id (and CodexHost's observeRows) already carry the real conversation id.
-  const archiveAttr = 'data-sidebar-archive-thread-id', extRowIds = new WeakMap();
+  const REAL_ID = /^[\w-]{1,100}$/;
+  const archiveAttr = 'data-sidebar-archive-thread-id', extRowIds = new WeakMap(), clientToReal = new Map();
   function rawRowId(r) { return (r.getAttribute(attr + 'id') || '').replace(/^local:/, ''); }
   function rowId(r) {
-    const real = r.getAttribute(archiveAttr) || extRowIds.get(r) || '';
-    if (real && ID.test(real)) return real;
+    const archive = r.getAttribute(archiveAttr) || '';
+    if (REAL_ID.test(archive)) return archive;
+    const extId = extRowIds.get(r) || '';
+    if (REAL_ID.test(extId)) return extId;
     return rawRowId(r);
   }
   function sidebarRows() { return document.querySelectorAll(`[${attr}row]`); }
@@ -164,12 +167,13 @@
     }
     return '';
   }
-  function routeId() {
+  function routeId(page = pagePath()) {
     const url = new URL(location.href);
     const path = url.searchParams.get('initialRoute') || url.pathname;
     const match = /^\/local\/((?:client-new-thread:)?[\w-]+)(?:[/?#]|$)/.exec(path)
-      || /^\/local\/((?:client-new-thread:)?[\w-]+)(?:[/?#]|$)/.exec(pagePath());
-    return match?.[1] || '';
+      || /^\/local\/((?:client-new-thread:)?[\w-]+)(?:[/?#]|$)/.exec(page);
+    const id = match?.[1] || '';
+    return id ? clientToReal.get(id) || id : '';
   }
   // Agent logos come from codexhost: each sidebar row carries a span[data-codexhost-sidebar-agent-icon].
   // Logos are cached per agent so a tab keeps its logo while its sidebar row is hidden or collapsed.
@@ -287,7 +291,12 @@
   if (web) { overlay = web.dom.mount(document.body); overlay?.container.append(menu, ghost); }
   else { dom.mount(bar, document.body); dom.mount(menu, document.body); dom.mount(ghost, document.body); }
   function newChat() {
-    if (!web) return navigate('/');
+    if (!web) {
+      pending = null; active = ''; appActive = ''; render();
+      navigate('/');
+      setTimeout(() => { if (!disposed) schedule(); }, 120);
+      return;
+    }
     // The Web UI's own "new chat" button; it sits in the conversation header at every width.
     const button = document.querySelector('[data-cx-region="topbar"] [data-phone-new-session]')
       || document.querySelector('[data-phone-new-session]');
@@ -363,7 +372,7 @@
     const surface = groupSurface();
     const target = surface || body || main, rect = target?.getBoundingClientRect();
     // If the app layout cannot be identified, fail closed instead of covering the composer.
-    const hide = !rect || /(?:\/|^)settings(?:\/|$)/.test(location.href) || !tabs.length;
+    const hide = !rect || /(?:\/|^)settings(?:\/|$)/.test(location.href) || /(?:\/|^)settings(?:\/|$)/.test(pagePath()) || !tabs.length;
     if (bar.hidden !== hide) bar.hidden = hide;
     if (hide) { unmark(spaced, 'space'); spaced = null; resized.disconnect(); return; }
     if (spaced !== target) { unmark(spaced, 'space'); spaced = target; resized.disconnect(); resized.observe(target); }
@@ -628,15 +637,19 @@
         else if (!hiddenSelected && !r.closest('[data-app-shell-active-page="false"]')) hiddenSelected = r;
       }
       if (!byId.has(id)) byId.set(id, r);
-      if (raw && raw !== id && !byRaw.has(raw)) byRaw.set(raw, r);
+      if (raw && raw !== id) {
+        if (!byRaw.has(raw)) byRaw.set(raw, r);
+        if (raw.startsWith(CLIENT) && REAL_ID.test(id)) clientToReal.set(raw, id);
+      }
     }
     // Upgrade client-new-thread: tabs as soon as their row exposes the real conversation id.
     for (let i = 0; i < tabs.length; i++) {
       const t = tabs[i];
       if (!t.id.startsWith(CLIENT)) continue;
-      const row = byRaw.get(t.id); if (!row) continue;
-      const real = rowId(row), old = t.id;
-      if (!real || real === old) continue;
+      const row = byRaw.get(t.id);
+      const real = row ? rowId(row) : clientToReal.get(t.id) || '';
+      const old = t.id;
+      if (!real || real === old || !REAL_ID.test(real)) continue;
       const existing = tabs.find(x => x.id === real);
       if (existing) {
         if (!existing.title) existing.title = t.title;
@@ -650,8 +663,10 @@
     }
     watchGroups();
     // An open group chat covers the thread the app still has selected underneath.
-    const activeRow = selected || hiddenSelected;
-    appActive = openGroup() || (activeRow && rowId(activeRow)) || routeId();
+    // Without a visible selected row, prefer the active page's route over a collapsed row's possibly stale active mark.
+    const page = pagePath(), fromRoute = routeId(page);
+    const activeRow = selected || (!page && !fromRoute ? hiddenSelected : null);
+    appActive = openGroup() || (selected && rowId(selected)) || fromRoute || (!page && hiddenSelected ? rowId(hiddenSelected) : '');
     if (pending && (pending.id === appActive || performance.now() - pending.at > 1500)) pending = null;
     const id = pending ? pending.id : appActive;
     // Keep a just-closed tab suppressed until the app itself has left it: the optimistic
@@ -670,8 +685,9 @@
       t.status = deskStatus(row);
     }
     if (id && id !== suppressed && ID.test(id) && !tabs.some(t => t.id === id)) {
-      const agent = isGroup(id) ? '' : agentOf(activeRow);
-      const title = isGroup(id) ? groups.get(id)?.title || '' : activeRow?.getAttribute(attr+'title') || '';
+      const row = activeRow || byId.get(id);
+      const agent = isGroup(id) ? '' : agentOf(row);
+      const title = isGroup(id) ? groups.get(id)?.title || '' : row?.getAttribute(attr+'title') || '';
       tabs.push(agent ? { id, title, agent } : { id, title });
       if (tabs.length > MAX_TABS) tabs.shift();
     }
@@ -824,7 +840,11 @@
     if (ext?.sidebar?.observeRows) {
       unsubscribe.push(ext.sidebar.observeRows(rows => {
         if (disposed) return;
-        for (const r of rows) if (r.isLocal && r.threadId) extRowIds.set(r.element, r.threadId);
+        for (const r of rows) {
+          if (!r.isLocal || !r.threadId || !REAL_ID.test(r.threadId)) continue;
+          extRowIds.set(r.element, r.threadId);
+          if (r.draftId) clientToReal.set(r.draftId, r.threadId);
+        }
         schedule();
       }));
     }
